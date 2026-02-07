@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>MunnizX - Poison [ OB - 52 ]</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; cursor: default; -webkit-font-smoothing: antialiased; }
+
+        body { background-color: #000; height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+
+        #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+
+        .viewport { transform: scale(1.5); display: flex; justify-content: center; align-items: center; position: fixed; image-rendering: -webkit-optimize-contrast; }
+
+        .main-panel {
+            width: 520px; height: 500px;
+            background-color: #000; border: 1.5px solid #1a1a1a; border-radius: 20px;
+            display: flex; flex-direction: column; position: relative; overflow: hidden;
+            box-shadow: 0 0 80px rgba(0,0,0,1);
+        }
+
+        .header { height: 35px; background-color: #121212; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #1a1a1a; }
+        .header span { color: #fff; font-size: 13px; font-weight: 500; letter-spacing: 0.5px; }
+
+        .body-content { display: flex; flex: 1; }
+
+        .sidebar { width: 80px; background-color: #000; display: flex; flex-direction: column; padding: 12px; gap: 12px; border-right: 1px solid #111; }
+
+        .nav-item {
+            width: 55px; height: 55px; border: 1px solid #222; border-radius: 14px;
+            display: flex; justify-content: center; align-items: center;
+            color: #444; font-size: 24px; transition: 0.2s; cursor: pointer;
+        }
+        .nav-item.active { color: #fff; border-color: #444; background: #0a0a0a; }
+
+        .tab-panel { flex: 1; padding: 15px; display: none; position: relative; overflow-y: auto; }
+        .tab-panel.active { display: block; }
+
+        .locked-functions { pointer-events: none; opacity: 0.6; filter: grayscale(0.8); }
+
+        .row { display: flex; align-items: center; margin-bottom: 10px; color: #ccc; font-size: 13px; position: relative; }
+        
+        .checkbox-box {
+            width: 18px; height: 18px; border: 1.5px solid #333; border-radius: 5px;
+            margin-right: 10px; position: relative; background: #050505; cursor: pointer;
+        }
+        .checkbox-box.checked::after { content: ''; position: absolute; top: 3px; left: 3px; width: 10px; height: 10px; background: #fff; border-radius: 2px; }
+
+        .label-main { width: 110px; }
+        .label-style { color: #555; margin-left: 5px; margin-right: 5px; font-size: 11px; }
+
+        .select-wrapper { position: relative; }
+        .custom-select {
+            background: #0a0a0a; border: 1px solid #222; border-radius: 6px;
+            color: #fff; padding: 3px 8px; font-size: 12px;
+            display: flex; align-items: center; justify-content: space-between;
+            min-width: 110px; cursor: pointer;
+        }
+
+        .options-menu {
+            position: absolute; top: 110%; left: 0; width: 100%;
+            background: #0f0f0f; border: 1px solid #333;
+            border-radius: 6px; z-index: 999; display: none; overflow: hidden;
+        }
+        .options-menu.show { display: block; }
+        .option-item { padding: 6px 8px; font-size: 11px; color: #aaa; border-bottom: 1px solid #1a1a1a; cursor: pointer; }
+        .option-item:hover { background: #222; color: #fff; }
+
+        .btn-game-container {
+            position: relative; width: 100%; height: 42px; margin-bottom: 10px;
+            background: #0a0a0a; border: 1px solid #333; border-radius: 12px;
+            overflow: hidden; cursor: pointer; display: flex; justify-content: center; align-items: center;
+        }
+        .btn-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0.4; }
+        .btn-game-container span { position: relative; color: #999; font-size: 11px; font-weight: bold; font-style: italic; z-index: 1; letter-spacing: 1px; }
+
+        #loading-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(5px);
+            z-index: 1000; display: none; opacity: 0; flex-direction: column;
+            justify-content: center; align-items: center; transition: opacity 0.5s ease;
+        }
+        .loader-box { width: 280px; background: #0a0a0a; border: 1px solid #222; border-radius: 15px; padding: 25px; text-align: center; }
+        .ph-spinner { font-size: 40px; color: #fff; animation: spin 1s linear infinite; }
+        .ph-check-circle { font-size: 45px; color: #0f0; display: none; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .progress-bar { width: 100%; height: 4px; background: #111; margin-top: 15px; border-radius: 2px; overflow: hidden; }
+        .progress-fill { width: 0%; height: 100%; background: #fff; }
+
+        .ai-gif-container { width: 100%; display: flex; justify-content: center; margin-top: 5px; }
+        .ai-gif-container video { width: 130px; border-radius: 10px; opacity: 0.8; }
+        .copyright { position: absolute; bottom: 10px; left: 20px; font-size: 9px; color: #333; }
+    </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="viewport">
+    <div class="main-panel">
+        <div id="loading-overlay">
+            <div class="loader-box">
+                <div style="height:60px; display:flex; justify-content:center; align-items:center; margin-bottom:15px;">
+                    <i class="ph ph-spinner"></i><i class="ph ph-check-circle"></i>
+                </div>
+                <div id="status-title" style="color:#fff; font-size:12px; font-weight:bold;"> INITIALIZING...</div>
+                <div class="progress-bar"><div id="p-fill" class="progress-fill"></div></div>
+            </div>
+        </div>
+
+        <div class="header"><span>MunnizX - Poison [ OB - 52 ]</span></div>
+
+        <div class="body-content">
+            <div class="sidebar">
+                <div class="nav-item active" onclick="switchTab(0)"><i class="ph ph-target"></i></div>
+                <div class="nav-item" onclick="switchTab(1)"><i class="ph ph-eye"></i></div>
+                <div class="nav-item" onclick="switchTab(2)"><i class="ph ph-gear-six"></i></div>
+                <div class="nav-item" onclick="switchTab(3)"><i class="ph ph-identification-card"></i></div>
+            </div>
+
+            <div id="functions-wrapper" style="display: contents;">
+                <div id="tab-0" class="tab-panel active">
+                    <div class="row"><div class="checkbox-box"></div> <span class="label-main">Aimbot [ FIX ]</span></div>
+                    <div class="row">
+                        <div class="checkbox-box"></div> <span class="label-main">Aim Lock [ FIX ]</span>
+                        <span class="label-style">Tipo:</span>
+                        <div class="select-wrapper">
+                            <div class="custom-select" onclick="toggleSelect(this)">FIRE <i class="ph-fill ph-caret-down"></i></div>
+                            <div class="options-menu">
+                                <div class="option-item" onclick="selectOption(this, 'FIRE')">FIRE</div>
+                                <div class="option-item" onclick="selectOption(this, 'AIM')">AIM</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row"><div class="checkbox-box"></div> <span class="label-main">No Recoil</span></div>
+                    <div class="row"><div class="checkbox-box"></div> <span class="label-main">Aim Silent</span></div>
+                    <div class="row"><div class="checkbox-box"></div> <span class="label-main">Aim vectored</span></div>
+                </div>
+
+                <div id="tab-1" class="tab-panel">
+                    <div class="row"><div class="checkbox-box"></div> <span class="label-main">Active ESP</span></div>
+                    <div class="row">
+                        <div class="checkbox-box"></div> <span class="label-main">ESP Line</span>
+                        <span class="label-style">Position:</span>
+                        <div class="select-wrapper">
+                            <div class="custom-select" onclick="toggleSelect(this)">UP <i class="ph-fill ph-caret-down"></i></div>
+                            <div class="options-menu"><div class="option-item" onclick="selectOption(this, 'UP')">UP</div><div class="option-item" onclick="selectOption(this, 'DOWN')">DOWN</div></div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="checkbox-box"></div> <span class="label-main">ESP Box</span>
+                        <span class="label-style">Style:</span>
+                        <div class="select-wrapper">
+                            <div class="custom-select" onclick="toggleSelect(this)">Square <i class="ph-fill ph-caret-down"></i></div>
+                            <div class="options-menu"><div class="option-item" onclick="selectOption(this, 'Square')">Square</div><div class="option-item" onclick="selectOption(this, '3D')">3D</div></div>
+                        </div>
+                    </div>
+                    <div class="row"><div class="checkbox-box"></div> <span class="label-main">ESP Bone</span></div>
+                    <div class="row"><div class="checkbox-box"></div> <span class="label-main">ESP [ FIX ]</span></div>
+                    <div class="row"><div class="checkbox-box"></div> <span class="label-main">ESP Name</span></div>
+                </div>
+
+                <div id="tab-2" class="tab-panel">
+                    <div class="row"><div class="checkbox-box"></div> <span>Bypass [ FIX ]</span></div>
+                    <div class="row"><div class="checkbox-box"></div> <span>Anti-Ban [ FIX ]</span></div>
+                    <div class="row"><div class="checkbox-box"></div> <span>Clean Logs</span></div>
+                    <div class="row"><div class="checkbox-box"></div> <span>Stream Mode</span></div>
+                </div>
+
+                <div id="tab-3" class="tab-panel">
+                    <div class="btn-game-container" onclick="startLoading('com.dts.freefireth')"><canvas class="btn-canvas"></canvas><span>FREE FIRE</span></div>
+                    <div class="btn-game-container" onclick="startLoading('com.dts.freefiremax')"><canvas class="btn-canvas"></canvas><span>FREE FIRE MAX</span></div>
+                    <div class="ai-gif-container"><video autoplay muted loop playsinline><source src="https://v.ftcdn.net/05/58/16/06/700_F_558160682_9zB7XhL9N2Z8Y8Z6N7C6J7B6V8R8Q8G8_ST.mp4" type="video/mp4"></video></div>
+                    <div class="copyright">CREATED BY MUNNIZ © 2026<br>ALL RIGHTS RESERVED</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let isLocked = false;
+    const canvas = document.getElementById('bg-canvas'); const ctx = canvas.getContext('2d');
+    let particles = [];
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height;
+            this.vx = (Math.random() - 0.5) * 18; this.vy = (Math.random() - 0.5) * 18;
+        }
+        update() {
+            this.x += this.vx; this.y += this.vy;
+            if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+            if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+        }
+    }
+    for(let i=0; i<85; i++) particles.push(new Particle());
+
+    const btnCanvases = document.querySelectorAll('.btn-canvas');
+    const btnCtxs = Array.from(btnCanvases).map(c => c.getContext('2d'));
+
+    function animate() {
+        ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.fillRect(0,0,canvas.width, canvas.height);
+        particles.forEach((p, i) => {
+            p.update(); ctx.fillStyle = "#333"; ctx.beginPath(); ctx.arc(p.x, p.y, 1.5, 0, Math.PI*2); ctx.fill();
+            for(let j=i+1; j<particles.length; j++) {
+                let dx = p.x - particles[j].x; let dy = p.y - particles[j].y;
+                if(Math.sqrt(dx*dx + dy*dy) < 150) {
+                    ctx.strokeStyle = `rgba(80, 80, 80, ${1 - Math.sqrt(dx*dx + dy*dy)/150})`; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(particles[j].x, particles[j].y); ctx.stroke();
+                }
+            }
+        });
+        btnCtxs.forEach((bctx, idx) => {
+            const bcanv = btnCanvases[idx]; bcanv.width = bcanv.offsetWidth; bcanv.height = bcanv.offsetHeight;
+            bctx.strokeStyle = "rgba(255,255,255,0.1)";
+            for(let i=0; i<4; i++) { bctx.beginPath(); bctx.moveTo(Math.random()*bcanv.width, 0); bctx.lineTo(Math.random()*bcanv.width, bcanv.height); bctx.stroke(); }
+        });
+        requestAnimationFrame(animate);
+    }
+    animate();
+
+    function switchTab(idx) { document.querySelectorAll('.tab-panel').forEach(t => t.classList.remove('active')); document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active')); document.getElementById('tab-' + idx).classList.add('active'); document.querySelectorAll('.nav-item')[idx].classList.add('active'); }
+    function toggleSelect(e) { if(isLocked) return; e.nextElementSibling.classList.toggle('show'); }
+    function selectOption(e, val) { e.parentElement.previousElementSibling.innerHTML = `${val} <i class="ph-fill ph-caret-down"></i>`; e.parentElement.classList.remove('show'); }
+    
+    function startLoading(game) {
+        if(isLocked) return;
+        const overlay = document.getElementById('loading-overlay'); overlay.style.display = 'flex';
+        setTimeout(() => overlay.style.opacity = '1', 10);
+        let progress = 0;
+        let itv = setInterval(() => {
+            progress += 2; document.getElementById('p-fill').style.width = progress + "%";
+            if(progress >= 100) {
+                clearInterval(itv); document.getElementById('status-title').innerText = "INJECTION COMPLETED!";
+                document.querySelector('.ph-spinner').style.display = 'none'; document.querySelector('.ph-check-circle').style.display = 'block';
+                setTimeout(() => { overlay.style.opacity = '0'; isLocked = true; document.getElementById('functions-wrapper').classList.add('locked-functions'); setTimeout(() => { overlay.style.display='none'; window.location.href="intent://launch/#Intent;scheme=android-app;package="+game+";end"; }, 500); }, 1000);
+            }
+        }, 50);
+    }
+
+    document.querySelectorAll('.checkbox-box').forEach(cb => { cb.onclick = () => { if(!isLocked) cb.classList.toggle('checked'); } });
+</script>
+</body>
+</html>
